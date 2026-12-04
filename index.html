@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Help Finder</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .stat b { display: block; font-size: 1.3rem; }
+  .stat span { color: var(--muted); font-size: 0.85rem; }
+  details.connectors { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; }
+  details.connectors table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+  details.connectors th, details.connectors td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  .contact { margin: 8px 0; padding: 8px 10px; background: var(--chip); border-radius: 8px; }
+  .contact strong { color: var(--accent); }
+  .meta { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  select#useCase { width: 100%; font-size: 1rem; margin-top: 10px; }
+  .news-title { margin: 4px 0 2px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .card.news { border-left: 4px solid var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Help Finder</h1>
+  <p class="sub">Pick your use case or search by keyword to see who built and used that AI tool, so you can ask them for help.</p>
+</header>
+
+<main>
+  <section class="summary" id="summary"></section>
+
+  <details class="connectors" id="connectorsBox">
+    <summary>AI connector overview</summary>
+    <div id="connectorTable">Loading...</div>
+  </details>
+
+  <section class="controls">
+    <label for="useCase"><strong>Use case</strong></label>
+    <select id="useCase" disabled><option value="">All use cases</option></select>
+
+    <label for="search" style="display:block;margin-top:12px;"><strong>Search</strong></label>
+    <input id="search" type="search" placeholder="Type keywords, e.g. pipe, drawing, pdf, workset" autocomplete="off" disabled>
+
+    <div class="row">
+      <label class="upload">
+        Load Excel file
+        <input id="loadFile" type="file" accept=".xlsx,.xls,.xlsm">
+      </label>
+    </div>
+
+    <div id="status" class="status">Loading data...</div>
+  </section>
+
+  <section id="results" class="results"></section>
+</main>
+
+<footer>
+  Your Excel file is only read, never changed. To update, load a new copy of the file.
+</footer>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
