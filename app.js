@@ -817,6 +817,6 @@
   });
   els.phaseFilter.addEventListener("change", renderSummary);
 
-  setupTaskForm();
   loadDefault();
+  setupTaskForm();
 })();
