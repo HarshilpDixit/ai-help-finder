@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Help Finder</title>
+<title>JPR Mech-007 AI Assistant tool</title>
 <link rel="stylesheet" href="styles.css">
 <style>
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -16,14 +16,30 @@
   .contact { margin: 8px 0; padding: 8px 10px; background: var(--chip); border-radius: 8px; }
   .contact strong { color: var(--accent); }
   .meta { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
-  select#useCase { width: 100%; font-size: 1rem; margin-top: 10px; }
+  select#useCase, select#phaseFilter { width: 100%; font-size: 1rem; margin-top: 6px; }
   .news-title { margin: 4px 0 2px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .card.news { border-left: 4px solid var(--accent); }
+  details.card > summary { cursor: pointer; list-style: none; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: "Show details ▾"; float: right; font-size: 0.8rem; color: var(--muted); }
+  details.card[open] > summary::after { content: "Hide ▴"; }
+  details.card > summary .badge { margin-right: 6px; }
+  details.card .card-body { margin-top: 10px; }
+  .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .modal[hidden] { display: none; }
+  .modal-box { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal-box h2 { margin: 0 0 12px; font-size: 1.2rem; }
+  .modal-box label { display: block; margin-bottom: 10px; font-size: 0.9rem; }
+  .modal-box input, .modal-box select, .modal-box textarea { width: 100%; margin-top: 4px; padding: 8px; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .modal-actions button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-size: 0.95rem; }
+  .modal-actions button[type="submit"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .empty button { margin-top: 10px; padding: 8px 14px; border-radius: 8px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: 0.95rem; }
 </style>
 </head>
 <body>
 <header>
-  <h1>AI Help Finder</h1>
+  <h1>JPR Mech-007 AI Assistant tool</h1>
   <p class="sub">Pick your use case or search by keyword to see who built and used that AI tool, so you can ask them for help.</p>
 </header>
 
@@ -36,27 +52,42 @@
   </details>
 
   <section class="controls">
-    <label for="useCase"><strong>Use case</strong></label>
+    <label for="phaseFilter"><strong>Phase</strong></label>
+    <select id="phaseFilter" disabled><option value="">All phases</option></select>
+
+    <label for="useCase" style="display:block;margin-top:12px;"><strong>Use case</strong></label>
     <select id="useCase" disabled><option value="">All use cases</option></select>
 
     <label for="search" style="display:block;margin-top:12px;"><strong>Search</strong></label>
     <input id="search" type="search" placeholder="Type keywords, e.g. pipe, drawing, pdf, workset" autocomplete="off" disabled>
 
-    <div class="row">
-      <label class="upload">
-        Load Excel file
-        <input id="loadFile" type="file" accept=".xlsx,.xls,.xlsm">
-      </label>
-    </div>
-
     <div id="status" class="status">Loading data...</div>
   </section>
+
+  <!-- Form for adding a new task (opens when nothing matches) -->
+  <div id="taskModal" class="modal" hidden>
+    <div class="modal-box">
+      <h2>Add a new task</h2>
+      <form id="taskForm">
+        <label>Member name<input name="member" required autocomplete="off"></label>
+        <label>Type of task<select name="type"></select></label>
+        <label>Task description<textarea name="task" rows="3" required></textarea></label>
+        <label>PIS ID<input name="pis" autocomplete="off"></label>
+        <label>PDH<input name="pdh" autocomplete="off"></label>
+        <div class="modal-actions">
+          <button type="button" id="taskCancel">Cancel</button>
+          <button type="submit" id="taskSubmit">Submit</button>
+        </div>
+        <div id="taskMsg" class="meta"></div>
+      </form>
+    </div>
+  </div>
 
   <section id="results" class="results"></section>
 </main>
 
 <footer>
-  Your Excel file is only read, never changed. To update, load a new copy of the file.
+  Data comes live from the team's tracker sheet. Refresh the page to see the latest entries.
 </footer>
 
 <script src="vendor/xlsx.full.min.js"></script>

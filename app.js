@@ -1,9 +1,6 @@
 (function () {
   "use strict";
 
-  // Excel file used when the page is hosted. Otherwise use the "Load Excel file" button.
-  const DEFAULT_FILE = "data/ai_tracker.xlsx";
-
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
   const DATA_URL = "https://script.google.com/macros/s/AKfycbzs5AefX6-XT7ApJXMhulR2sTJExo-hQjrXr5phfMmFESJclPQe0wFFtYFpDCIcA2Nd8g/exec";
@@ -22,10 +19,10 @@
     summary: document.getElementById("summary"),
     connectorTable: document.getElementById("connectorTable"),
     useCase: document.getElementById("useCase"),
+    phaseFilter: document.getElementById("phaseFilter"),
     search: document.getElementById("search"),
     status: document.getElementById("status"),
     results: document.getElementById("results"),
-    loadFile: document.getElementById("loadFile"),
   };
 
   let logs = [];       // daily log records (MECH-007)
@@ -35,6 +32,7 @@
   let connectors = []; // summary table rows
   let totals = null;   // overall totals
   let connectorNote = ""; // footnote under the connector table
+  let phases = [];        // phase values found in the daily log (e.g. Phase 2, Phase 3)
 
   // ---------- Small helpers ----------
 
@@ -133,14 +131,6 @@
 
   // ---------- Reading the workbook (read-only) ----------
 
-  function readWorkbook(buf) {
-    // Reads the bytes only. The Excel file is never written to.
-    const wb = XLSX.read(buf, { type: "array" });
-    loadFromRows(wb.SheetNames, (s) =>
-      XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "", raw: true, blankrows: true })
-    );
-  }
-
   // Shared by the Excel file and the Google link: names = tab names, getRows(tab) = rows
   function loadFromRows(names, getRows) {
     const missing = [SHEET_LOG, SHEET_USAGE].filter((s) => !names.includes(s));
@@ -235,6 +225,7 @@
       ai: colOf(head, "ai time"),
       saved: colOf(head, "time saved"),
       date: colOf(head, "date"),
+      phase: colOf(head, "phase"),
     };
     const get = (r, k) => (c[k] < 0 ? "" : norm(r[c[k]]));
 
@@ -263,6 +254,8 @@
         ai: c.ai < 0 ? NaN : num(r[c.ai]),
         saved: c.saved < 0 ? NaN : num(r[c.saved]),
         dateMs: c.date < 0 ? 0 : toDateMs(r[c.date]),
+        phase: get(r, "phase"),
+        connector: get(r, "connector"),
       });
     });
     return out;
@@ -454,20 +447,29 @@
       els.useCase.appendChild(o);
     });
 
+    // Phase dropdown: one option per phase found in the daily log
+    phases = [...new Set(logs.map((l) => l.phase).filter(Boolean))].sort();
+    els.phaseFilter.innerHTML =
+      '<option value="">All phases</option>' +
+      phases.map((p) => '<option value="' + esc(p) + '">' + esc(p) + "</option>").join("");
+    els.phaseFilter.disabled = phases.length === 0;
+
     els.useCase.disabled = false;
     els.search.disabled = false;
     render();
   }
 
   function renderSummary() {
-    if (!totals) return;
+    // With a phase chosen, the totals are worked out from that phase's log rows
+    const t = selectedPhase() ? phaseTotals(logsInPhase()) : totals;
+    if (!t) return;
     const stat = (label, value) =>
       '<div class="stat"><b>' + esc(value) + "</b><span>" + esc(label) + "</span></div>";
     els.summary.innerHTML =
-      stat("Manual hours", fmt(totals.manual)) +
-      stat("AI hours", fmt(totals.ai)) +
-      stat("Hours saved", fmt(totals.saved)) +
-      stat("Overall efficiency", pct(totals.eff));
+      stat("Manual hours", fmt(t.manual)) +
+      stat("AI hours", fmt(t.ai)) +
+      stat("Hours saved", fmt(t.saved)) +
+      stat("Overall efficiency", pct(t.eff));
   }
 
   function renderConnectors() {
@@ -475,7 +477,8 @@
       els.connectorTable.textContent = "No connector summary found in " + SHEET_LOG + ".";
       return;
     }
-    const rows = connectors.map((c) =>
+    const list = selectedPhase() ? connectorsFor(logsInPhase()) : connectors;
+    const rows = list.map((c) =>
       "<tr><td>" + esc(c.name) + "</td><td>" + fmt(c.tasks) + "</td><td>" + fmt(c.manual) +
       "</td><td>" + fmt(c.ai) + "</td><td>" + fmt(c.saved) + "</td><td>" + pct(c.eff) + "</td></tr>"
     ).join("");
@@ -483,6 +486,49 @@
       "<table><thead><tr><th>AI connector</th><th>Tasks</th><th>Manual h</th><th>AI h</th><th>Saved h</th><th>Efficiency</th></tr></thead><tbody>" +
       rows + "</tbody></table>" +
       (connectorNote ? '<div class="meta">' + esc(connectorNote) + "</div>" : "");
+  }
+
+  // ---------- Phase filter ----------
+
+  function selectedPhase() {
+    return els.phaseFilter.value;
+  }
+
+  // Daily log rows for the chosen phase (all rows when no phase is chosen)
+  function logsInPhase() {
+    const p = selectedPhase();
+    return p ? logs.filter((l) => l.phase === p) : logs;
+  }
+
+  function phaseTotals(list) {
+    const sum = (k) => list.reduce((s, e) => s + (isNaN(e[k]) ? 0 : e[k]), 0);
+    const manual = sum("manual");
+    const ai = sum("ai");
+    const saved = sum("saved");
+    return { manual, ai, saved, eff: manual ? saved / manual : NaN };
+  }
+
+  // Connector rows for a list of log rows, grouped by the connector name in the sheet
+  function connectorsFor(list) {
+    const groups = new Map();
+    list.forEach((l) => {
+      const name = l.connector || "Not recorded";
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(l);
+    });
+    return [...groups.entries()].map(([name, rows]) => {
+      const sum = (k) => rows.reduce((s, e) => s + (isNaN(e[k]) ? 0 : e[k]), 0);
+      const manual = sum("manual");
+      const saved = sum("saved");
+      return {
+        name,
+        tasks: rows.length,
+        manual,
+        ai: sum("ai"),
+        saved,
+        eff: manual ? saved / manual : NaN,
+      };
+    });
   }
 
   // ---------- Searching ----------
@@ -498,7 +544,9 @@
   function filteredInternal() {
     const key = els.useCase.value;
     const ts = terms();
-    return allInternal().filter((u) => (!key || u.taskKey === key) && matches(u.text, ts));
+    const phase = selectedPhase();
+    // Usage-sheet entries have no phase, so they are hidden when a phase is chosen
+    return allInternal().filter((u) => (!phase || u.phase === phase) && (!key || u.taskKey === key) && matches(u.text, ts));
   }
 
   function filteredExternal() {
@@ -535,13 +583,27 @@
         .filter((x, i, a) => a.indexOf(x) === i)
         .slice(0, 2);
     });
-    out.sort((a, b) => b.entries.length - a.entries.length || a.title.localeCompare(b.title));
+    // Most hours saved first (maximum saved hours of any entry in the use case)
+    out.forEach((g) => {
+      g.maxSaved = Math.max(0, ...g.entries.map((e) => (isNaN(e.saved) ? 0 : e.saved)));
+    });
+    out.sort((a, b) => b.maxSaved - a.maxSaved || b.entries.length - a.entries.length || a.title.localeCompare(b.title));
     return out;
+  }
+
+  // A card: the heading always shows; the details open when it is clicked
+  function collapsibleCard(badge, title, body, extraClass) {
+    return (
+      '<details class="card' + (extraClass ? " " + extraClass : "") + '">' +
+        "<summary>" + badge + " <strong>" + esc(short(title, 240)) + "</strong></summary>" +
+        '<div class="card-body">' + body + "</div>" +
+      "</details>"
+    );
   }
 
   // Default view: top 3 log entries by hours saved (date is not used)
   function renderNews() {
-    const top = logs
+    const top = logsInPhase()
       .filter((e) => !isNaN(e.saved))
       .sort((a, b) => b.saved - a.saved)
       .slice(0, 3);
@@ -556,19 +618,20 @@
       '<h2 class="news-title">Top time-savers</h2>' +
       top.map((e, i) => {
         const extra = e.status ? "<dt>Status</dt><dd>" + esc(e.status) + "</dd>" : "";
-        return (
-          '<article class="card news">' +
-            '<span class="badge">#' + (i + 1) + " · saved " + fmt(e.saved) + " hrs</span>" +
-            "<h2>" + esc(short(e.task, 240)) + "</h2>" +
-            '<div class="contact">Ask <strong>' + esc(e.contact.label) + "</strong> for help with this" +
-              (e.contact.meta ? '<div class="meta">' + esc(e.contact.meta) + "</div>" : "") +
-            "</div>" +
-            "<dl>" +
-              "<dt>Tool</dt><dd>" + esc(e.tool) + "</dd>" +
-              "<dt>Time</dt><dd>" + fmt(e.manual) + " hrs manual → " + fmt(e.ai) + " hrs with AI</dd>" +
-              extra +
-            "</dl>" +
-          "</article>"
+        const body =
+          '<div class="contact">Ask <strong>' + esc(e.contact.label) + "</strong> for help with this" +
+            (e.contact.meta ? '<div class="meta">' + esc(e.contact.meta) + "</div>" : "") +
+          "</div>" +
+          "<dl>" +
+            "<dt>Tool</dt><dd>" + esc(e.tool) + "</dd>" +
+            "<dt>Time</dt><dd>" + fmt(e.manual) + " hrs manual → " + fmt(e.ai) + " hrs with AI</dd>" +
+            extra +
+          "</dl>";
+        return collapsibleCard(
+          '<span class="badge">#' + (i + 1) + " · saved " + fmt(e.saved) + " hrs</span>",
+          e.task,
+          body,
+          "news"
         );
       }).join("") +
       '<div class="empty">Pick a use case or type keywords to see everything.</div>';
@@ -601,26 +664,26 @@
 
   function renderInternal(groups) {
     const shown = groups.slice(0, MAX_CARDS);
-    els.results.innerHTML = shown.map((g) => {
+    els.results.innerHTML = shown.map((g, i) => {
       const main = g.people[0].contact;
       const others = g.people.slice(1).map((p) => esc(p.contact.label)).join("<br>");
       const tools = g.tools.map((t) => esc(t[0]) + " (" + t[1] + ")").join("; ");
       const statuses = g.statuses.map((s) => esc(s[0]) + " ×" + s[1]).join(", ");
       const notes = g.notes.map((x) => "<li>" + esc(short(x, 240)) + "</li>").join("");
-      return (
-        '<article class="card">' +
-          '<span class="badge">' + g.entries.length + " logged</span>" +
-          "<h2>" + esc(short(g.title, 240)) + "</h2>" +
-          '<div class="contact">Ask <strong>' + esc(main.label) + "</strong> for help with this" +
-            (main.meta ? '<div class="meta">' + esc(main.meta) + "</div>" : "") +
-            (others ? '<div class="meta">Also done by: ' + others + "</div>" : "") +
-          "</div>" +
-          "<dl>" +
-            "<dt>AI connector / tool</dt><dd>" + tools + "</dd>" +
-            (statuses ? "<dt>Status</dt><dd>" + statuses + "</dd>" : "") +
-          "</dl>" +
-          (notes ? '<div class="meta">How it was done / notes:</div><ul>' + notes + "</ul>" : "") +
-        "</article>"
+      const body =
+        '<div class="contact">Ask <strong>' + esc(main.label) + "</strong> for help with this" +
+          (main.meta ? '<div class="meta">' + esc(main.meta) + "</div>" : "") +
+          (others ? '<div class="meta">Also done by: ' + others + "</div>" : "") +
+        "</div>" +
+        "<dl>" +
+          "<dt>AI connector / tool</dt><dd>" + tools + "</dd>" +
+          (statuses ? "<dt>Status</dt><dd>" + statuses + "</dd>" : "") +
+        "</dl>" +
+        (notes ? '<div class="meta">How it was done / notes:</div><ul>' + notes + "</ul>" : "");
+      return collapsibleCard(
+        '<span class="badge">#' + (i + 1) + " · saved " + fmt(g.maxSaved) + " hrs</span>",
+        g.title,
+        body
       );
     }).join("") + (groups.length > MAX_CARDS
       ? '<div class="empty">Showing ' + MAX_CARDS + " of " + groups.length + " use cases. Add keywords to narrow down.</div>"
@@ -631,7 +694,9 @@
   function renderExternal() {
     const hits = filteredExternal();
     if (!hits.length) {
-      els.results.innerHTML = '<div class="empty">No entries found.</div>';
+      els.results.innerHTML =
+        '<div class="empty">No entries found.<br><button type="button" id="addTaskBtn">Add this as a new task</button></div>';
+      document.getElementById("addTaskBtn").addEventListener("click", () => openTaskForm(els.search.value.trim()));
       setStatus("0 matches.");
       return;
     }
@@ -663,6 +728,75 @@
     setStatus(hits.length + " match(es) in " + SHEET_EXTERNAL + ".");
   }
 
+  // ---------- Add a new task (form in a pop-up) ----------
+
+  let taskTypes = []; // options of the "Type of task" dropdown, read from the sheet
+
+  function openTaskForm(prefill) {
+    const form = document.getElementById("taskForm");
+    form.reset();
+    form.type.innerHTML =
+      '<option value="">Choose...</option>' +
+      taskTypes.map((t) => '<option value="' + esc(t) + '">' + esc(t) + "</option>").join("");
+    form.task.value = prefill || "";
+    document.getElementById("taskMsg").textContent = "";
+    document.getElementById("taskModal").hidden = false;
+    form.member.focus();
+  }
+
+  function closeTaskForm() {
+    document.getElementById("taskModal").hidden = true;
+  }
+
+  function setupTaskForm() {
+    const form = document.getElementById("taskForm");
+    const msg = document.getElementById("taskMsg");
+    const submit = document.getElementById("taskSubmit");
+
+    document.getElementById("taskCancel").addEventListener("click", closeTaskForm);
+    document.getElementById("taskModal").addEventListener("click", (e) => {
+      if (e.target.id === "taskModal") closeTaskForm();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        member: form.member.value.trim(),
+        type: form.type.value,
+        task: form.task.value.trim(),
+        pis: form.pis.value.trim(),
+        pdh: form.pdh.value.trim(),
+      };
+      if (!payload.member || !payload.task) {
+        msg.textContent = "Please enter the member name and the task description.";
+        return;
+      }
+      if (!DATA_URL) {
+        msg.textContent = "The save link is not set up yet.";
+        return;
+      }
+
+      msg.textContent = "Saving...";
+      submit.disabled = true;
+      try {
+        // text/plain avoids a browser pre-check that Google Apps Script cannot answer
+        const res = await fetch(DATA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || "save failed");
+        msg.textContent = "Saved. Thank you!";
+        setTimeout(closeTaskForm, 1200);
+      } catch (err) {
+        msg.textContent = "Could not confirm the save (" + err.message + "). Please check the sheet and try again.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
   // ---------- Loading ----------
 
   async function loadDefault() {
@@ -673,17 +807,13 @@
         if (!res.ok) throw new Error("Google link returned " + res.status);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
+        taskTypes = Array.isArray(data.__taskTypes) ? data.__taskTypes : [];
         loadFromRows(Object.keys(data), (s) => data[s] || []);
         return;
       }
-      const res = await fetch(DEFAULT_FILE);
-      if (!res.ok) throw new Error("file not found");
-      readWorkbook(await res.arrayBuffer());
+      throw new Error("no data link is set");
     } catch (err) {
-      setStatus(
-        "No data loaded yet (" + err.message + "). Click 'Load Excel file' and choose your workbook.",
-        true
-      );
+      setStatus("Could not load the data (" + err.message + ").", true);
     }
   }
 
@@ -695,21 +825,12 @@
     timer = setTimeout(render, 120);
   });
   els.useCase.addEventListener("change", render);
-
-  els.loadFile.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        readWorkbook(reader.result);
-      } catch (err) {
-        setStatus("Could not read that file: " + err.message, true);
-      }
-    };
-    reader.onerror = () => setStatus("Could not open that file.", true);
-    reader.readAsArrayBuffer(file);
+  els.phaseFilter.addEventListener("change", () => {
+    renderSummary();
+    renderConnectors();
+    render();
   });
 
+  setupTaskForm();
   loadDefault();
 })();
