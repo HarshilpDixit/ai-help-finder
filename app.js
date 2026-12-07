@@ -670,8 +670,12 @@
     const hits = filteredExternal();
     if (!hits.length) {
       els.results.innerHTML =
-        '<div class="empty">No entries found.<br><button type="button" id="addTaskBtn">Add this as a new task</button></div>';
-      document.getElementById("addTaskBtn").addEventListener("click", () => openTaskForm(els.search.value.trim()));
+        '<div class="empty">No entries found.<br><button type="button" id="addTaskBtn">Raise Query for assistance</button></div>';
+      document.getElementById("addTaskBtn").addEventListener("click", () => {
+        els.search.value = "";
+        els.search.dispatchEvent(new Event("input")); // clears the search and re-enables the use-case list
+        openTaskForm("");
+      });
       setStatus("0 matches.");
       return;
     }
