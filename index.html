@@ -16,7 +16,9 @@
   .contact { margin: 8px 0; padding: 8px 10px; background: var(--chip); border-radius: 8px; }
   .contact strong { color: var(--accent); }
   .meta { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
-  select#useCase, select#phaseFilter { width: 100%; font-size: 1rem; margin-top: 6px; }
+  select#useCase { width: 100%; font-size: 1rem; margin-top: 6px; }
+  .phase-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .phase-row select#phaseFilter { width: auto; min-width: 160px; font-size: 1rem; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
   .news-title { margin: 4px 0 2px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .card.news { border-left: 4px solid var(--accent); }
   details.card > summary { cursor: pointer; list-style: none; }
@@ -44,6 +46,10 @@
 </header>
 
 <main>
+  <div class="phase-row">
+    <label for="phaseFilter"><strong>Phase</strong></label>
+    <select id="phaseFilter" disabled><option value="">All phases</option></select>
+  </div>
   <section class="summary" id="summary"></section>
 
   <details class="connectors" id="connectorsBox">
@@ -52,9 +58,6 @@
   </details>
 
   <section class="controls">
-    <label for="phaseFilter"><strong>Phase</strong></label>
-    <select id="phaseFilter" disabled><option value="">All phases</option></select>
-
     <label for="useCase" style="display:block;margin-top:12px;"><strong>Use case</strong></label>
     <select id="useCase" disabled><option value="">All use cases</option></select>
 

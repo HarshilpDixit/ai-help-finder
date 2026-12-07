@@ -477,8 +477,7 @@
       els.connectorTable.textContent = "No connector summary found in " + SHEET_LOG + ".";
       return;
     }
-    const list = selectedPhase() ? connectorsFor(logsInPhase()) : connectors;
-    const rows = list.map((c) =>
+    const rows = connectors.map((c) =>
       "<tr><td>" + esc(c.name) + "</td><td>" + fmt(c.tasks) + "</td><td>" + fmt(c.manual) +
       "</td><td>" + fmt(c.ai) + "</td><td>" + fmt(c.saved) + "</td><td>" + pct(c.eff) + "</td></tr>"
     ).join("");
@@ -508,29 +507,6 @@
     return { manual, ai, saved, eff: manual ? saved / manual : NaN };
   }
 
-  // Connector rows for a list of log rows, grouped by the connector name in the sheet
-  function connectorsFor(list) {
-    const groups = new Map();
-    list.forEach((l) => {
-      const name = l.connector || "Not recorded";
-      if (!groups.has(name)) groups.set(name, []);
-      groups.get(name).push(l);
-    });
-    return [...groups.entries()].map(([name, rows]) => {
-      const sum = (k) => rows.reduce((s, e) => s + (isNaN(e[k]) ? 0 : e[k]), 0);
-      const manual = sum("manual");
-      const saved = sum("saved");
-      return {
-        name,
-        tasks: rows.length,
-        manual,
-        ai: sum("ai"),
-        saved,
-        eff: manual ? saved / manual : NaN,
-      };
-    });
-  }
-
   // ---------- Searching ----------
 
   function terms() {
@@ -544,9 +520,7 @@
   function filteredInternal() {
     const key = els.useCase.value;
     const ts = terms();
-    const phase = selectedPhase();
-    // Usage-sheet entries have no phase, so they are hidden when a phase is chosen
-    return allInternal().filter((u) => (!phase || u.phase === phase) && (!key || u.taskKey === key) && matches(u.text, ts));
+    return allInternal().filter((u) => (!key || u.taskKey === key) && matches(u.text, ts));
   }
 
   function filteredExternal() {
@@ -603,7 +577,7 @@
 
   // Default view: top 3 log entries by hours saved (date is not used)
   function renderNews() {
-    const top = logsInPhase()
+    const top = logs
       .filter((e) => !isNaN(e.saved))
       .sort((a, b) => b.saved - a.saved)
       .slice(0, 3);
@@ -825,11 +799,7 @@
     timer = setTimeout(render, 120);
   });
   els.useCase.addEventListener("change", render);
-  els.phaseFilter.addEventListener("change", () => {
-    renderSummary();
-    renderConnectors();
-    render();
-  });
+  els.phaseFilter.addEventListener("change", renderSummary);
 
   setupTaskForm();
   loadDefault();
