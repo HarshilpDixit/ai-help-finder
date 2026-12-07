@@ -781,9 +781,12 @@
   async function loadDefault() {
     showLoader(true);
     setStatus("Loading data...");
+    // Give up after 20 seconds so the loader can never stay on screen
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
       if (DATA_URL) {
-        const res = await fetch(DATA_URL);
+        const res = await fetch(DATA_URL, { signal: ctrl.signal });
         if (!res.ok) throw new Error("Google link returned " + res.status);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
@@ -795,6 +798,7 @@
     } catch (err) {
       setStatus("Could not load the data (" + err.message + ").", true);
     } finally {
+      clearTimeout(timer);
       showLoader(false);
     }
   }
