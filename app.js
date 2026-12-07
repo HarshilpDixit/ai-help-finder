@@ -4,6 +4,10 @@
   // Excel file used when the page is hosted. Otherwise use the "Load Excel file" button.
   const DEFAULT_FILE = "data/ai_tracker.xlsx";
 
+  // Google Apps Script web app link (see google-script/Code.gs). When set, the page
+  // reads the live data from Google Sheets and the Excel file is not needed.
+  const DATA_URL = "https://script.google.com/a/macros/pinnacleinfotech.com/s/AKfycbzs5AefX6-XT7ApJXMhulR2sTJExo-hQjrXr5phfMmFESJclPQe0wFFtYFpDCIcA2Nd8g/exec";
+
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
   const SHEET_USAGE = "AI Usage Data";                 // member / task / tool log (required)
@@ -132,15 +136,19 @@
   function readWorkbook(buf) {
     // Reads the bytes only. The Excel file is never written to.
     const wb = XLSX.read(buf, { type: "array" });
-    const names = wb.SheetNames;
+    loadFromRows(wb.SheetNames, (s) =>
+      XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "", raw: true, blankrows: true })
+    );
+  }
+
+  // Shared by the Excel file and the Google link: names = tab names, getRows(tab) = rows
+  function loadFromRows(names, getRows) {
     const missing = [SHEET_LOG, SHEET_USAGE].filter((s) => !names.includes(s));
     if (missing.length) {
-      throw new Error('Sheet not found: "' + missing.join('", "') + '". This file has: ' + names.join(", "));
+      throw new Error('Sheet not found: "' + missing.join('", "') + '". Found: ' + names.join(", "));
     }
 
-    const rowsOf = (s) => (names.includes(s)
-      ? XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, defval: "", raw: true, blankrows: true })
-      : []);
+    const rowsOf = (s) => (names.includes(s) ? getRows(s) : []);
     const logRows = rowsOf(SHEET_LOG);
     const usageRows = rowsOf(SHEET_USAGE);
     const licenseRows = rowsOf(SHEET_LICENSE);
@@ -660,6 +668,14 @@
   async function loadDefault() {
     setStatus("Loading data...");
     try {
+      if (DATA_URL) {
+        const res = await fetch(DATA_URL);
+        if (!res.ok) throw new Error("Google link returned " + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        loadFromRows(Object.keys(data), (s) => data[s] || []);
+        return;
+      }
       const res = await fetch(DEFAULT_FILE);
       if (!res.ok) throw new Error("file not found");
       readWorkbook(await res.arrayBuffer());
