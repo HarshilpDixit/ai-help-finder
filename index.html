@@ -21,10 +21,10 @@
   .loader { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; z-index: 30; }
   .loader[hidden] { display: none; }
   .loader-box { background: transparent; border: none; color: var(--text); padding: 0; text-align: center; }
-  .kitten-wrap { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+  .kitten-wrap { position: relative; width: 60px; height: 60px; margin: 0 auto; }
   .kitten { width: 100%; height: 100%; object-fit: contain; display: block; }
   /* YouTube-style dot spinner placed over the circle on the kitten's head */
-  .spinner { position: absolute; left: 27.5%; top: 28%; width: 0; height: 0; }
+  .spinner { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   .spinner span { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #333; transform: rotate(calc(var(--i) * 45deg)) translateY(-18px); animation: dot-fade 1s linear infinite; animation-delay: calc((8 - var(--i)) * -0.125s); }
   @keyframes dot-fade { from { opacity: 1; } to { opacity: 0.2; } }
   .loader-text { margin-top: 10px; color: #000; font-weight: 700; font-size: 1rem; }
@@ -62,7 +62,6 @@
 <div id="loader" class="loader" hidden>
   <div class="loader-box">
     <div class="kitten-wrap">
-      <img class="kitten" src="loader-kitten.png" alt="">
       <div class="spinner">
       <span style="--i:0"></span>
       <span style="--i:1"></span>
