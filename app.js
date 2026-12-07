@@ -448,7 +448,8 @@
     });
 
     // Phase dropdown: one option per phase found in the daily log
-    phases = [...new Set(logs.map((l) => l.phase).filter(Boolean))].sort();
+    // Phase 2 and Phase 3 always show; any other phase found in the sheet is added too
+    phases = [...new Set(["Phase 2", "Phase 3", ...logs.map((l) => l.phase).filter(Boolean)])].sort();
     els.phaseFilter.innerHTML =
       '<option value="">All phases</option>' +
       phases.map((p) => '<option value="' + esc(p) + '">' + esc(p) + "</option>").join("");
