@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbzs5AefX6-XT7ApJXMhulR2sTJExo-hQjrXr5phfMmFESJclPQe0wFFtYFpDCIcA2Nd8g/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbxNtS6xGdk78czghWR0qanHEy5C8b8J8gxXXfwh5DvT0pCDwBQdjU_u6GqLrlpaxJDezg/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
