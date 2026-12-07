@@ -774,7 +774,12 @@
 
   // ---------- Loading ----------
 
+  function showLoader(show) {
+    document.getElementById("loader").hidden = !show;
+  }
+
   async function loadDefault() {
+    showLoader(true);
     setStatus("Loading data...");
     try {
       if (DATA_URL) {
@@ -789,6 +794,8 @@
       throw new Error("no data link is set");
     } catch (err) {
       setStatus("Could not load the data (" + err.message + ").", true);
+    } finally {
+      showLoader(false);
     }
   }
 
@@ -796,10 +803,18 @@
 
   let timer = null;
   els.search.addEventListener("input", () => {
+    // Typing a search turns the use-case dropdown off; clearing the search turns it back on
+    els.useCase.disabled = els.search.value.trim() !== "";
+    if (els.useCase.disabled) els.useCase.value = "";
     clearTimeout(timer);
     timer = setTimeout(render, 120);
   });
-  els.useCase.addEventListener("change", render);
+  els.useCase.addEventListener("change", () => {
+    // Choosing a use case turns the search off; "All use cases" turns it back on
+    els.search.disabled = els.useCase.value !== "";
+    if (els.search.disabled) els.search.value = "";
+    render();
+  });
   els.phaseFilter.addEventListener("change", renderSummary);
 
   setupTaskForm();
