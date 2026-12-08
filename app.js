@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbxNtS6xGdk78czghWR0qanHEy5C8b8J8gxXXfwh5DvT0pCDwBQdjU_u6GqLrlpaxJDezg/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbwlpYP0VrlAUSsxnG13FjTvygyaCwtKZkxLyFrscCno97gYnSexqSEnqeVoU8zIR58c3w/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
@@ -776,6 +776,77 @@
     });
   }
 
+  // ---------- Add a usage log (form in a grey box above Use case) ----------
+
+  let statusOptions = []; // options of the Status dropdown, read from the sheet
+
+  function fillStatus() {
+    const sel = document.getElementById("usageStatus");
+    sel.innerHTML =
+      '<option value="">Choose...</option>' +
+      statusOptions.map((s) => '<option value="' + esc(s) + '">' + esc(s) + "</option>").join("");
+  }
+
+  function setupUsageForm() {
+    const form = document.getElementById("usageForm");
+    const msg = document.getElementById("usageMsg");
+    const submit = document.getElementById("usageSubmit");
+
+    // default the date to today (local time)
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    form.date.value = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = (n) => form.elements[n].value.trim();
+      const payload = {
+        kind: "usage",
+        name: v("name"),
+        pis: v("pis"),
+        date: v("date"),
+        project: v("project"),
+        connector: v("connector"),
+        task: v("task"),
+        manual: v("manual"),
+        ai: v("ai"),
+        status: v("status"),
+        tool: v("tool"),
+        challenges: v("challenges"),
+        claude: v("claude"),
+        positive: v("positive"),
+      };
+      if (!payload.name || !payload.task || !payload.date) {
+        msg.textContent = "Please fill in the name, date and task description.";
+        return;
+      }
+      if (!DATA_URL) {
+        msg.textContent = "The save link is not set up yet.";
+        return;
+      }
+
+      msg.textContent = "Saving...";
+      submit.disabled = true;
+      try {
+        const res = await fetch(DATA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || "save failed");
+        msg.textContent = "Saved to both sheets. Thank you!";
+        const keepDate = form.date.value;
+        form.reset();
+        form.date.value = keepDate;
+      } catch (err) {
+        msg.textContent = "Could not confirm the save (" + err.message + "). Please check the sheets and try again.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
   // ---------- Loading ----------
 
   function showLoader(show) {
@@ -795,6 +866,8 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         taskTypes = Array.isArray(data.__taskTypes) ? data.__taskTypes : [];
+        statusOptions = Array.isArray(data.__statusOptions) ? data.__statusOptions : [];
+        fillStatus();
         loadFromRows(Object.keys(data), (s) => data[s] || []);
         return;
       }
@@ -827,4 +900,5 @@
 
   loadDefault();
   setupTaskForm();
+  setupUsageForm();
 })();
