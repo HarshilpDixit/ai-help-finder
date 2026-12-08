@@ -111,7 +111,7 @@
     <summary>Add a usage log</summary>
     <form id="usageForm" class="usage-form">
       <label>Name<input name="name" required autocomplete="off"></label>
-      <label>PIS ID<input name="pis" required autocomplete="off"></label>
+      <label>PIS ID<input name="pis" required autocomplete="off" style="text-transform: uppercase"></label>
       <label>Date (today, set automatically)<input name="date" type="date" required readonly></label>
       <label>Project Code<input name="project" required autocomplete="off"></label>
       <label>AI Connector<select name="connector" id="usageConnector" required><option value="">Choose...</option></select></label>
@@ -121,7 +121,7 @@
       <label>Status<select name="status" id="usageStatus" required><option value="">Choose...</option></select></label>
       <label>Prompt / Tool Used<textarea name="tool" rows="2" required></textarea></label>
       <label>Challenges faced<textarea name="challenges" rows="2" required></textarea></label>
-      <label>Claude Usage ($)<input name="claude" type="number" step="0.01" min="0" required></label>
+      <label>Claude Usage ($)<input name="claude" type="number" step="0.01" min="0"></label>
       <label>Positive Finding<textarea name="positive" rows="2" required></textarea></label>
       <div class="modal-actions">
         <button type="submit" id="usageSubmit">Submit</button>

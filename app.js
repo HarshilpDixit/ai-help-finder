@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbwpxa2qWnUAD-Ydp9-rXiksV0VDexnMh_uEdonlsUu8t3lIb963E4C0LXHhLqfksRfSTg/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbxWPxvM5ZjmuN5RPoNHxDBIzfW7uFhPGNFSNq0nR5e9kvNk80aGti3M3QZfgIHx_xk4aw/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
@@ -818,6 +818,7 @@
     const submit = document.getElementById("usageSubmit");
 
     document.getElementById("thankClose").addEventListener("click", () => {
+      document.getElementById("usageBox").open = false; // close the usage log box
       location.reload(); // reset the website
     });
 
@@ -832,7 +833,7 @@
       const payload = {
         kind: "usage",
         name: v("name"),
-        pis: v("pis"),
+        pis: v("pis").toUpperCase(),
         date: v("date"),
         project: v("project"),
         connector: v("connector"),
