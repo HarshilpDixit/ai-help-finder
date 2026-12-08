@@ -791,11 +791,11 @@
   function showUsageSuccess(form, out) {
     const v = (n) => form.elements[n].value.trim();
     const hours = out && out.hoursBenefit !== undefined && out.hoursBenefit !== "" ? out.hoursBenefit : "";
-    document.getElementById("tY_tool").value = v("connector") + ": " + v("task");
-    document.getElementById("tY_challenges").value = v("challenges");
-    document.getElementById("tY_claude").value = v("claude");
-    document.getElementById("tY_hours").value = hours;
-    document.getElementById("tY_positive").value = v("positive");
+    document.getElementById("tY_tool").textContent = v("connector") + ": " + v("task");
+    document.getElementById("tY_challenges").textContent = v("challenges");
+    document.getElementById("tY_claude").textContent = v("claude");
+    document.getElementById("tY_hours").textContent = hours;
+    document.getElementById("tY_positive").textContent = v("positive");
     document.getElementById("thankModal").hidden = false;
   }
   function setupUsageForm() {
