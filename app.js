@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbxaEJtLI7zyajqOJZZ3Ec-KtRfuth_JMkKDJkVsIYecHQhCd28Le4MoYcmGZ-0BlI6v_w/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbwpxa2qWnUAD-Ydp9-rXiksV0VDexnMh_uEdonlsUu8t3lIb963E4C0LXHhLqfksRfSTg/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
@@ -62,6 +62,11 @@
 
   function fmt(n) {
     return isNaN(n) || n == null ? "-" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  }
+
+  // Exact value (no rounding to one decimal), for the time-saved figures
+  function fmtExact(n) {
+    return isNaN(n) || n == null ? "-" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 4 });
   }
 
   function pct(n) {
@@ -599,11 +604,11 @@
           "</div>" +
           "<dl>" +
             "<dt>Tool</dt><dd>" + esc(e.tool) + "</dd>" +
-            "<dt>Time</dt><dd>" + fmt(e.manual) + " hrs manual → " + fmt(e.ai) + " hrs with AI</dd>" +
+            "<dt>Time</dt><dd>" + fmtExact(e.manual) + " hrs manual → " + fmtExact(e.ai) + " hrs with AI</dd>" +
             extra +
           "</dl>";
         return collapsibleCard(
-          '<span class="badge">#' + (i + 1) + " · saved " + fmt(e.saved) + " hrs</span>",
+          '<span class="badge">#' + (i + 1) + " · saved " + fmtExact(e.saved) + " hrs</span>",
           e.task,
           body,
           "news"
@@ -656,7 +661,7 @@
         "</dl>" +
         (notes ? '<div class="meta">How it was done / notes:</div><ul>' + notes + "</ul>" : "");
       return collapsibleCard(
-        '<span class="badge">#' + (i + 1) + " · saved " + fmt(g.maxSaved) + " hrs</span>",
+        '<span class="badge">#' + (i + 1) + " · saved " + fmtExact(g.maxSaved) + " hrs</span>",
         g.title,
         body
       );
@@ -778,6 +783,15 @@
 
   // ---------- Add a usage log (form in a grey box above Use case) ----------
 
+  let connectorOptions = []; // options of the AI Connector dropdown, read from the sheet
+
+  function fillConnector() {
+    const sel = document.getElementById("usageConnector");
+    sel.innerHTML =
+      '<option value="">Choose...</option>' +
+      connectorOptions.map((c) => '<option value="' + esc(c) + '">' + esc(c) + "</option>").join("");
+  }
+
   let statusOptions = []; // options of the Status dropdown, read from the sheet
 
   function fillStatus() {
@@ -804,7 +818,7 @@
     const submit = document.getElementById("usageSubmit");
 
     document.getElementById("thankClose").addEventListener("click", () => {
-      document.getElementById("thankModal").hidden = true;
+      location.reload(); // reset the website
     });
 
     // default the date to today (local time)
@@ -883,6 +897,8 @@
         if (data.error) throw new Error(data.error);
         taskTypes = Array.isArray(data.__taskTypes) ? data.__taskTypes : [];
         statusOptions = Array.isArray(data.__statusOptions) ? data.__statusOptions : [];
+        connectorOptions = Array.isArray(data.__connectorOptions) ? data.__connectorOptions : [];
+        fillConnector();
         fillStatus();
         loadFromRows(Object.keys(data), (s) => data[s] || []);
         return;
