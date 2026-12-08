@@ -101,18 +101,18 @@
     <summary>Add a usage log</summary>
     <form id="usageForm" class="usage-form">
       <label>Name<input name="name" required autocomplete="off"></label>
-      <label>PIS ID<input name="pis" autocomplete="off"></label>
-      <label>Date<input name="date" type="date" required></label>
-      <label>Project Code<input name="project" autocomplete="off"></label>
-      <label>AI Connector<input name="connector" autocomplete="off"></label>
+      <label>PIS ID<input name="pis" required autocomplete="off"></label>
+      <label>Date (today, set automatically)<input name="date" type="date" required readonly></label>
+      <label>Project Code<input name="project" required autocomplete="off"></label>
+      <label>AI Connector<input name="connector" required autocomplete="off"></label>
       <label>Task Description<textarea name="task" rows="3" required></textarea></label>
-      <label>Manual Time (hrs)<input name="manual" type="number" step="0.1" min="0"></label>
-      <label>AI Time (hrs)<input name="ai" type="number" step="0.1" min="0"></label>
-      <label>Status<select name="status" id="usageStatus"><option value="">Choose...</option></select></label>
-      <label>Prompt / Tool Used<textarea name="tool" rows="2"></textarea></label>
-      <label>Challenges faced<textarea name="challenges" rows="2"></textarea></label>
-      <label>Claude Usage ($)<input name="claude" type="number" step="0.01" min="0"></label>
-      <label>Positive Finding<textarea name="positive" rows="2"></textarea></label>
+      <label>Manual Time (hrs)<input name="manual" type="number" step="0.1" min="0" required></label>
+      <label>AI Time (hrs)<input name="ai" type="number" step="0.1" min="0" required></label>
+      <label>Status<select name="status" id="usageStatus" required><option value="">Choose...</option></select></label>
+      <label>Prompt / Tool Used<textarea name="tool" rows="2" required></textarea></label>
+      <label>Challenges faced<textarea name="challenges" rows="2" required></textarea></label>
+      <label>Claude Usage ($)<input name="claude" type="number" step="0.01" min="0" required></label>
+      <label>Positive Finding<textarea name="positive" rows="2" required></textarea></label>
       <div class="modal-actions">
         <button type="submit" id="usageSubmit">Submit</button>
       </div>
@@ -148,6 +148,27 @@
     </div>
   </div>
 
+  <!-- Pop-up 1: saved successfully -->
+  <div id="successModal" class="modal" hidden>
+    <div class="modal-box">
+      <h2>Details filled successfully</h2>
+      <p class="meta">Saved to AI Connector Tracker and AI Usage Data.</p>
+      <div class="modal-actions"><button type="button" id="successOk">OK</button></div>
+    </div>
+  </div>
+
+  <!-- Pop-up 2: copy-ready summary -->
+  <div id="copyModal" class="modal" hidden>
+    <div class="modal-box">
+      <h2>Copy these details</h2>
+      <textarea id="copyText" rows="10" readonly></textarea>
+      <div class="modal-actions">
+        <button type="button" id="copyBtn">Copy</button>
+        <button type="button" id="copyClose">Close</button>
+      </div>
+      <div id="copyMsg" class="meta"></div>
+    </div>
+  </div>
   <section id="results" class="results"></section>
 </main>
 
