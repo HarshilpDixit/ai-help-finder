@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbw9NTf3lFA0xaotjL0hYb9VMjSMvMFUvaQR0Tz_yhoeKBFYvk41g_gNBvKfCbvMaRs3yQ/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbxaEJtLI7zyajqOJZZ3Ec-KtRfuth_JMkKDJkVsIYecHQhCd28Le4MoYcmGZ-0BlI6v_w/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
@@ -787,39 +787,24 @@
       statusOptions.map((s) => '<option value="' + esc(s) + '">' + esc(s) + "</option>").join("");
   }
 
-  // Pop-up 1 (saved), then pop-up 2 (copy-ready text in the screenshot's format)
+  // After a successful save: green tick, thank you, and the saved details (read-only)
   function showUsageSuccess(form, out) {
     const v = (n) => form.elements[n].value.trim();
     const hours = out && out.hoursBenefit !== undefined && out.hoursBenefit !== "" ? out.hoursBenefit : "";
-    const text = [
-      "Tools Used: " + v("tool"),
-      "Challenges: " + v("challenges"),
-      "Claude Used ($): " + v("claude"),
-      "Hours Benefit: " + hours,
-      "Positive Findings: " + v("positive"),
-    ].join("\n");
-    document.getElementById("successModal").hidden = false;
-    document.getElementById("successOk").onclick = () => {
-      document.getElementById("successModal").hidden = true;
-      document.getElementById("copyText").value = text;
-      document.getElementById("copyMsg").textContent = "";
-      document.getElementById("copyModal").hidden = false;
-    };
+    document.getElementById("tY_tool").value = v("connector") + ": " + v("task");
+    document.getElementById("tY_challenges").value = v("challenges");
+    document.getElementById("tY_claude").value = v("claude");
+    document.getElementById("tY_hours").value = hours;
+    document.getElementById("tY_positive").value = v("positive");
+    document.getElementById("thankModal").hidden = false;
   }
-
   function setupUsageForm() {
     const form = document.getElementById("usageForm");
     const msg = document.getElementById("usageMsg");
     const submit = document.getElementById("usageSubmit");
 
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      const box = document.getElementById("copyText");
-      box.select();
-      try { await navigator.clipboard.writeText(box.value); } catch (err) { document.execCommand("copy"); }
-      document.getElementById("copyMsg").textContent = "Copied.";
-    });
-    document.getElementById("copyClose").addEventListener("click", () => {
-      document.getElementById("copyModal").hidden = true;
+    document.getElementById("thankClose").addEventListener("click", () => {
+      document.getElementById("thankModal").hidden = true;
     });
 
     // default the date to today (local time)

@@ -59,7 +59,14 @@
   details.usage-log label { display: block; margin-bottom: 10px; font-size: 0.9rem; }
   details.usage-log input, details.usage-log select, details.usage-log textarea { width: 100%; margin-top: 4px; padding: 8px; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; box-sizing: border-box; }
   details.usage-log .modal-actions { display: flex; justify-content: flex-end; }
-  details.usage-log .modal-actions button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; font-size: 0.95rem; }</style>
+  details.usage-log .modal-actions button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; font-size: 0.95rem; }  .thank-box { position: relative; max-width: 560px; text-align: center; }
+  .thank-close { position: absolute; top: 6px; right: 12px; background: none; border: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted); }
+  .thank-box .tick { display: block; margin: 4px auto 6px; }
+  .thank-title { margin: 0 0 6px; font-size: 1.4rem; }
+  .thank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin-top: 12px; }
+  .thank-grid label { display: block; font-size: 0.9rem; }
+  .thank-grid input, .thank-grid textarea { width: 100%; margin-top: 4px; padding: 8px; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; box-sizing: border-box; }
+  .thank-grid .full { grid-column: 1 / -1; }</style>
 </head>
 <body>
 <!-- Loading pop-up with a cat -->
@@ -148,25 +155,22 @@
     </div>
   </div>
 
-  <!-- Pop-up 1: saved successfully -->
-  <div id="successModal" class="modal" hidden>
-    <div class="modal-box">
-      <h2>Details filled successfully</h2>
-      <p class="meta">Saved to AI Connector Tracker and AI Usage Data.</p>
-      <div class="modal-actions"><button type="button" id="successOk">OK</button></div>
-    </div>
-  </div>
-
-  <!-- Pop-up 2: copy-ready summary -->
-  <div id="copyModal" class="modal" hidden>
-    <div class="modal-box">
-      <h2>Copy these details</h2>
-      <textarea id="copyText" rows="10" readonly></textarea>
-      <div class="modal-actions">
-        <button type="button" id="copyBtn">Copy</button>
-        <button type="button" id="copyClose">Close</button>
+  <!-- Pop-up shown after a successful save -->
+  <div id="thankModal" class="modal" hidden>
+    <div class="modal-box thank-box">
+      <button type="button" id="thankClose" class="thank-close" aria-label="Close">&times;</button>
+      <svg class="tick" width="88" height="88" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="#22c55e"/>
+        <path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h2 class="thank-title">Thank you!</h2>
+      <div class="thank-grid">
+        <label>Tools Used<input id="tY_tool" readonly></label>
+        <label>Challenges<input id="tY_challenges" readonly></label>
+        <label>Claude Used ($)<input id="tY_claude" readonly></label>
+        <label>Hours Benefit<input id="tY_hours" readonly></label>
+        <label class="full">Positive Findings<textarea id="tY_positive" rows="3" readonly></textarea></label>
       </div>
-      <div id="copyMsg" class="meta"></div>
     </div>
   </div>
   <section id="results" class="results"></section>
