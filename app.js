@@ -3,7 +3,7 @@
 
   // Google Apps Script web app link (see google-script/Code.gs). When set, the page
   // reads the live data from Google Sheets and the Excel file is not needed.
-  const DATA_URL = "https://script.google.com/macros/s/AKfycbxWPxvM5ZjmuN5RPoNHxDBIzfW7uFhPGNFSNq0nR5e9kvNk80aGti3M3QZfgIHx_xk4aw/exec";
+  const DATA_URL = "https://script.google.com/macros/s/AKfycbzJmSVijqnDU8366gkEfQewCaMZUtyqMCRsZQ6444TPRTwM4ZVYy_qnFddGW3a56T5ciA/exec";
 
   // Sheets in the workbook
   const SHEET_LOG = "AI Connector Tracker";            // summary table + daily automation log (required)
@@ -467,7 +467,7 @@
 
   function renderSummary() {
     // With a phase chosen, the totals are worked out from that phase's log rows
-    const t = selectedPhase() ? phaseTotals(logsInPhase()) : totals;
+    const t = logs.length ? phaseTotals(logsInPhase()) : totals; // always summed from the log rows, so All phases includes every phase
     if (!t) return;
     const stat = (label, value) =>
       '<div class="stat"><b>' + esc(value) + "</b><span>" + esc(label) + "</span></div>";
@@ -826,6 +826,18 @@
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     form.date.value = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+
+    // Yesterday / Today button: fills the date with yesterday, or back to today
+    const fmtDay = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    const todayStr = fmtDay(now);
+    const yesterdayStr = fmtDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const toggle = document.getElementById("dateToggle");
+    let showingYesterday = false;
+    toggle.addEventListener("click", () => {
+      showingYesterday = !showingYesterday;
+      form.date.value = showingYesterday ? yesterdayStr : todayStr;
+      toggle.textContent = showingYesterday ? "Today" : "Yesterday";
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();

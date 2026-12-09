@@ -69,7 +69,10 @@
   .tf { border: 1px solid var(--border); border-radius: 6px; margin: 0; padding: 6px 10px 10px; min-height: 52px; }
   .tf legend { padding: 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--text); }
   .tv { white-space: pre-wrap; font-size: 0.95rem; min-height: 22px; word-break: break-word; }
-  .tf.full { grid-column: 1 / -1; }</style>
+  .tf.full { grid-column: 1 / -1; }  .date-row { display: flex; gap: 8px; align-items: center; }
+  .date-row input { flex: 1; }
+  .date-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-size: 0.9rem; white-space: nowrap; }
+</style>
 </head>
 <body>
 <!-- Loading pop-up with a cat -->
@@ -112,7 +115,7 @@
     <form id="usageForm" class="usage-form">
       <label>Name<input name="name" required autocomplete="off"></label>
       <label>PIS ID<input name="pis" required autocomplete="off" style="text-transform: uppercase"></label>
-      <label>Date (today, set automatically)<input name="date" type="date" required readonly></label>
+      <label>Date<span class="date-row"><input name="date" type="date" required readonly><button type="button" id="dateToggle" class="date-btn">Yesterday</button></span></label>
       <label>Project Code<input name="project" required autocomplete="off"></label>
       <label>AI Connector<select name="connector" id="usageConnector" required><option value="">Choose...</option></select></label>
       <label>Task Description<textarea name="task" rows="3" required></textarea></label>
